@@ -491,7 +491,7 @@ Estas são as funções de controle utilizadas para modular o sinal, criando as 
     }
     ```
 
-### Hardware<br>
+## HARDWARE<br>
 
 * O hardware do projeto é composto por 3 elementos centrais: a placa HTNB32L, que atua como a unidade de controle e processamento, e o emissor IR, que serve como o atuador para a transmissão do sinal, e uma fonte de alimentação.
 
@@ -499,6 +499,32 @@ Estas são as funções de controle utilizadas para modular o sinal, criando as 
 
 * A prototipagem final do circuito foi executada em uma placa perfurada, com os componentes permanentemente afixados por solda para assegurar a integridade elétrica e mecânica do conjunto.
 
-<img src="https://github.com/user-attachments/assets/c61b5a0e-e8bc-4afd-8741-af0dad1a9fbf" alt="im1" width="500"><br>
+<img src="https://github.com/user-attachments/assets/c61b5a0e-e8bc-4afd-8741-af0dad1a9fbf" alt="im1" width="500"><br><br>
 
-### Problemas encontrados 
+## PROBLEMAS ENCONTRADOS
+
+Esta seção documenta os principais desafios encontrados durante o desenvolvimento do projeto. O objetivo é registrar o processo de diagnóstico e as soluções aplicadas, servindo como uma base de conhecimento para manutenções futuras e para outros desenvolvedores que possam enfrentar problemas similares.
+
+#### 1. Instabilidade Elétrica Devido a Mau Contato
+
+* **Sintoma:** O sistema apresentava comportamento errático, incluindo falta de respostas e falhas intermitentes na transmissão de dados. O comportamento não era consistente e dificultava a depuração do software.
+
+* **Causa Raiz:** Após uma análise detalhada do hardware, o problema foi atribuído ao mau contato nos cabos do tipo "jumper" que foram utilizados para a montagem inicial do circuito em uma protoboard. A vibração e o manuseio do protótipo causavam perdas momentâneas de conexão.
+
+* **Solução Implementada:** A solução definitiva foi substituir a montagem temporária por uma permanente e mais confiável. O circuito foi transferido para uma **placa de prototipagem perfurada**, e todas as conexões entre os componentes foram **fixadas com solda**. Esta abordagem eliminou completamente as falhas por mau contato e aumentou significativamente a confiabilidade mecânica e elétrica do protótipo.
+
+### 2. Queda de Conexão com o Broker MQTT
+
+* **Sintoma:** Observou-se que, após longos períodos de operação ou em caso de instabilidade na rede, a conexão com o broker MQTT era perdida e o dispositivo não conseguia se recuperar de forma autônoma, exigindo uma reinicialização manual.
+
+* **Causa Raiz:** A lógica de conexão inicial do firmware não previa um mecanismo de monitoramento e reconexão automática em caso de falha após a conexão ter sido estabelecida com sucesso uma primeira vez.
+
+* **Solução Implementada:** Foi desenvolvida e integrada uma **rotina de reconexão automática**. Essa lógica, gerenciada por uma tarefa do RTOS, monitora periodicamente o estado da conexão MQTT. Se uma desconexão é detectada, a rotina tenta restabelecer a comunicação com o broker em intervalos progressivos e, uma vez reconectada, realiza novamente a inscrição nos tópicos MQTT necessários, garantindo a resiliência do sistema a falhas na rede.
+
+### 3. Interferência na Geração de PWM por Tarefas Concorrentes
+
+* **Sintoma:** A geração do sinal PWM, essencial para a modulação do emissor IR, apresentava falhas de temporização e frequência incorreta quando outras tarefas do RTOS estavam em execução, especialmente as que envolviam comunicação ou processamento intensivo.
+
+* **Causa Raiz:** Não detectada.
+
+* **Solução:** A solução temporária foi a não utilização do pwm na mesma placa onde as tasks estão funcionando.
