@@ -513,7 +513,7 @@ Esta seção documenta os principais desafios encontrados durante o desenvolvime
 
 * **Solução Implementada:** A solução definitiva foi substituir a montagem temporária por uma permanente e mais confiável. O circuito foi transferido para uma **placa de prototipagem perfurada**, e todas as conexões entre os componentes foram **fixadas com solda**. Esta abordagem eliminou completamente as falhas por mau contato e aumentou significativamente a confiabilidade mecânica e elétrica do protótipo.
 
-### 2. Queda de Conexão com o Broker MQTT
+#### 2. Queda de Conexão com o Broker MQTT
 
 * **Sintoma:** Observou-se que, após longos períodos de operação ou em caso de instabilidade na rede, a conexão com o broker MQTT era perdida e o dispositivo não conseguia se recuperar de forma autônoma, exigindo uma reinicialização manual.
 
@@ -521,7 +521,7 @@ Esta seção documenta os principais desafios encontrados durante o desenvolvime
 
 * **Solução Implementada:** Foi desenvolvida e integrada uma **rotina de reconexão automática**. Essa lógica, gerenciada por uma tarefa do RTOS, monitora periodicamente o estado da conexão MQTT. Se uma desconexão é detectada, a rotina tenta restabelecer a comunicação com o broker em intervalos progressivos e, uma vez reconectada, realiza novamente a inscrição nos tópicos MQTT necessários, garantindo a resiliência do sistema a falhas na rede.
 
-### 3. Interferência na Geração de PWM por Tarefas Concorrentes
+#### 3. Interferência na Geração de PWM por Tarefas Concorrentes
 
 * **Sintoma:** A geração do sinal PWM, essencial para a modulação do emissor IR, apresentava falhas de temporização e frequência incorreta quando outras tarefas do RTOS estavam em execução, especialmente as que envolviam comunicação ou processamento intensivo.
 
