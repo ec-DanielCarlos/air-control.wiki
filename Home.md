@@ -158,6 +158,18 @@ Código como array C (uint16_t em micros): uint16_t rawData[197] = {6080,7420, 4
 
 ### PARTE 2 - Teste de sinal
 
+* A fase subsequente consistiu na validação do sinal de transmissão. Para isso, o circuito com o ESP32 foi modificado para incluir um emissor IR. Um osciloscópio foi empregado para analisar o sinal de saída e garantir sua integridade.<br>
+
+<img src="https://github.com/user-attachments/assets/1a7eb94c-db18-47ce-afd7-797c07a52612" alt="im1" width="700">
+<br>
+
+* Uma vez validada a forma de onda do sinal em osciloscópio, foi necessário verificar sua eficácia em um cenário prático. Dessa forma, o conjunto ESP32 e emissor IR foi direcionado ao ar condicionado para testar o acionamento real do aparelho por meio dos sinais transmitidos.
+
+<img src="https://github.com/user-attachments/assets/e6a48ee2-8c3a-4a63-bf07-755a7f24d11d" alt="im1" width="700">
+<br>
+
+* Com isso, o teste de sinal, foi concluído.
+
 ***
 
 ### PARTE 3 - Desenvolvimento do código na placa HTNB32L
