@@ -500,3 +500,5 @@ Estas são as funções de controle utilizadas para modular o sinal, criando as 
 * A prototipagem final do circuito foi executada em uma placa perfurada, com os componentes permanentemente afixados por solda para assegurar a integridade elétrica e mecânica do conjunto.
 
 <img src="https://github.com/user-attachments/assets/c61b5a0e-e8bc-4afd-8741-af0dad1a9fbf" alt="im1" width="500"><br>
+
+### Problemas encontrados 
