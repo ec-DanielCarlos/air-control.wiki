@@ -172,15 +172,32 @@ Código como array C (uint16_t em micros): uint16_t rawData[197] = {6080,7420, 4
 
 ***
 
-## PARTE 3 - Desenvolvimento do código na placa HTNB32L
+## PARTE 3 - Desenvolvimento do código na placa HTNB32L<br>
 **FILE: `main.c`:** <br>
 * A função `main_entry` serve como o ponto de entrada principal da aplicação embarcada. Sua responsabilidade é realizar a inicialização sequencial do hardware e do sistema operacional de tempo real (RTOS), transferindo o controle para o escalonador de tarefas ao final do processo.
 
-<img src="https://github.com/user-attachments/assets/8f3f6c93-05f5-4cf5-ae9b-034baba48568" alt="im1" width="700"><br><br>
+````
+void main_entry(void) {
+    // printf("INICIAR");
+
+    BSP_CommonInit();   // init das libs da board
+    //HT_GPIO_InitLed();  // config gpi para o led
+    pwm_config();       // config do Pwm 
+    
+    osKernelInitialize();   // init dom kernel do freeRTOS
+    // setvbuf(stdout, NULL, _IONBF, 0); //
+    
+    registerAppEntry(appInit, NULL);   //  inicializa as tasks
+    if (osKernelGetState() == osKernelReady) {  
+        osKernelStart();  // Start the RTOS Kernel scheduler
+    }
+    while(1);
+}
+````
 
 
 ### Sequência de Execução
-````
+
 1.  **Inicialização de Hardware**: A execução começa com chamadas para inicializar os periféricos de hardware.
     * `BSP_CommonInit()`: Inicializa as bibliotecas de suporte da placa (Board Support Package), configurando clocks e outros recursos essenciais do microcontrolador.
     * `pwm_config()`: Configura os periféricos de PWM (Pulse Width Modulation) para uso posterior pela aplicação.
@@ -193,6 +210,7 @@ Código como array C (uint16_t em micros): uint16_t rawData[197] = {6080,7420, 4
     * `osKernelStart()`: Inicia o escalonador de tarefas do RTOS. A partir deste ponto, o sistema operacional assume o controle do processador e começa a gerenciar a execução das tarefas criadas em `appInit`. A execução do código deixa de ser sequencial e passa a ser gerenciada pelas prioridades das tarefas.
 
 4.  **Loop Infinito**: A linha `while(1);` é um loop infinito que garante que a função `main_entry` nunca retorne. Em sistemas embarcados, a função principal não deve terminar, pois isso poderia levar a um comportamento indefinido do sistema. O controle efetivo da CPU já foi transferido para o escalonador do RTOS.  
-````
+
 <br>
+### Lógica da primeira task
 * Após da inicialização do appInit, que aciona a primeira task, 
