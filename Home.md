@@ -165,8 +165,8 @@ Código como array C (uint16_t em micros): uint16_t rawData[197] = {6080,7420, 4
 
 * Uma vez validada a forma de onda do sinal em osciloscópio, foi necessário verificar sua eficácia em um cenário prático. Dessa forma, o conjunto ESP32 e emissor IR foi direcionado ao ar condicionado para testar o acionamento real do aparelho por meio dos sinais transmitidos.
 
-<img src="https://github.com/user-attachments/assets/e6a48ee2-8c3a-4a63-bf07-755a7f24d11d" alt="im1" width="700"><br><br>
-
+<img src="https://github.com/user-attachments/assets/e6a48ee2-8c3a-4a63-bf07-755a7f24d11d" alt="im1" width="600"><br>
+<img src="https://github.com/user-attachments/assets/bbd6a786-4788-4912-b70b-0c8020d2a8e4" alt="im1" width="300"> <img src="https://github.com/user-attachments/assets/d2256226-a499-4845-893e-90e5ede9c93a" alt="im1" width="300"><br><br>
 
 * Com isso, o teste de sinal, foi concluído.
 
@@ -410,7 +410,7 @@ while (1)
 
 A chamada `osDelay` com um valor extremamente alto tem o efeito prático de suspender a tarefa `HT_Fsm` permanentemente. Ela já cumpriu seu propósito de configurar o sistema, e agora permanece ociosa para permitir que o escalonador do RTOS dedique todos os recursos de CPU às tarefas especialistas ativas.<br><br>
 
->###**FILE: HT_PWM.c:**<br><br>
+>### **FILE: HT_PWM.c:**<br><br>
 
 #### Módulo de Controle PWM
 
@@ -491,3 +491,5 @@ Estas são as funções de controle utilizadas para modular o sinal, criando as 
     }
     ```
 
+## Hardware<br>
+* Os principais componentes de hardware são a plava htnb32l e o emissor IR.
