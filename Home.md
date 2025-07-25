@@ -198,7 +198,7 @@ void main_entry(void) {
 ````
 
 
-### Sequência de Execução
+#### Sequência de Execução
 
 1.  **Inicialização de Hardware**: A execução começa com chamadas para inicializar os periféricos de hardware.
     * `BSP_CommonInit()`: Inicializa as bibliotecas de suporte da placa (Board Support Package), configurando clocks e outros recursos essenciais do microcontrolador.
@@ -214,7 +214,7 @@ void main_entry(void) {
 4.  **Loop Infinito**: A linha `while(1);` é um loop infinito que garante que a função `main_entry` nunca retorne. Em sistemas embarcados, a função principal não deve terminar, pois isso poderia levar a um comportamento indefinido do sistema. O controle efetivo da CPU já foi transferido para o escalonador do RTOS.  
 <br>
 
-### `HT_MQTTExampleTask1` - Task iniciada pelo appInit
+#### HT_MQTTExampleTask1 - Task iniciada pelo appInit
 
 A `HT_MQTTExampleTask1` é a tarefa principal de inicialização da aplicação. Sua função é orquestrar o processo de conexão à rede celular e, uma vez conectada, coletar informações vitais sobre o estado da rede antes de transferir o controle para a lógica principal da aplicação MQTT (`HT_Fsm`).
 
@@ -304,7 +304,7 @@ Neste primeiro estágio, a task prepara o ambiente e aguarda as condições nece
 
 * **Inicialização de RTOS e Hardware**: A task começa criando uma **fila** (`xQueueCreate`) para comunicação assíncrona de eventos e registrando uma **função de callback** (`registerPSEventCallback`) que será acionada por eventos do modem. Em seguida, inicializa a interface serial (`HAL_USART_InitPrint`) para logging.
 * **Espera pelo SIM Card**: A execução é pausada com `osDelay` em um loop `while(!simReady)`, aguardando que o callback sinalize que o SIM card foi detectado e está pronto para uso.
-* **Configuração da APN**: A task define o Ponto de Acesso à Rede (APN) da operadora (`iot.datatem.com.br`) através da estrutura `PsAPNSetting` e da função `appSetAPNSettingSync`.
+* **Configuração da APN**: A task define o Ponto de Acesso à Rede (APN) da operadora (`iot.datatem.com.br`).
 * **Espera pela Conexão**: A task entra em estado de bloqueio eficiente com `xQueueReceive`, aguardando uma mensagem na fila. Esta mensagem, `QMSG_ID_NW_IPV4_READY`, é enviada pelo callback quando o modem estabelece com sucesso uma conexão de dados e obtém um endereço IP.
 
 ##### 2. Coleta de Informações de Diagnóstico
@@ -315,4 +315,7 @@ Após receber a confirmação de que a rede está ativa, a task executa uma sér
 
 Com a rede conectada e todas as informações de diagnóstico registradas, a task finaliza sua responsabilidade de inicialização e chama
 a função **`HT_Fsm()`**
+
+
+>### FILE: `Fsm.c`:<br>
 
