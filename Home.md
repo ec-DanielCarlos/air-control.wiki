@@ -173,7 +173,9 @@ Código como array C (uint16_t em micros): uint16_t rawData[197] = {6080,7420, 4
 ***
 
 ## PARTE 3 - Desenvolvimento do código na placa HTNB32L<br>
-**FILE: `main.c`:** <br>
+
+>### FILE: `main.c`: <br>
+
 * A função `main_entry` serve como o ponto de entrada principal da aplicação embarcada. Sua responsabilidade é realizar a inicialização sequencial do hardware e do sistema operacional de tempo real (RTOS), transferindo o controle para o escalonador de tarefas ao final do processo.
 
 ````
@@ -210,7 +212,107 @@ void main_entry(void) {
     * `osKernelStart()`: Inicia o escalonador de tarefas do RTOS. A partir deste ponto, o sistema operacional assume o controle do processador e começa a gerenciar a execução das tarefas criadas em `appInit`. A execução do código deixa de ser sequencial e passa a ser gerenciada pelas prioridades das tarefas.
 
 4.  **Loop Infinito**: A linha `while(1);` é um loop infinito que garante que a função `main_entry` nunca retorne. Em sistemas embarcados, a função principal não deve terminar, pois isso poderia levar a um comportamento indefinido do sistema. O controle efetivo da CPU já foi transferido para o escalonador do RTOS.  
-
 <br>
-### Lógica da primeira task<br>
-* Após da inicialização do appInit, que aciona a primeira task, 
+
+### `HT_MQTTExampleTask1` - Task iniciada pelo appInit
+
+A `HT_MQTTExampleTask1` é a tarefa principal de inicialização da aplicação. Sua função é orquestrar o processo de conexão à rede celular e, uma vez conectada, coletar informações vitais sobre o estado da rede antes de transferir o controle para a lógica principal da aplicação MQTT (`HT_Fsm`).
+
+````
+static void HT_MQTTExampleTask1(void *arg){
+    eventCallbackMessage_t *queueItem = NULL;
+
+        int32_t ret;
+    uint8_t psmMode = 0, actType = 0;
+    uint16_t tac = 0;
+    uint32_t tauTime = 0, activeTime = 0, cellID = 0, nwEdrxValueMs = 0, nwPtwMs = 0;
+
+
+    registerPSEventCallback(NB_GROUP_ALL_MASK, registerPSUrcCallback);
+    psEventQueueHandle = xQueueCreate(APP_EVENT_QUEUE_SIZE, sizeof(eventCallbackMessage_t*));
+    if (psEventQueueHandle == NULL) {
+        printf("psEventQueue create error!\n");
+        return;
+    }
+    HT_TRACE(UNILOG_MQTT, mqttAppTask1, P_INFO, 0, "first time run mqtt example");
+    HAL_USART_InitPrint(&huart1, GPR_UART1ClkSel_26M, uart_cntrl, 115200);
+    printf("HTNB32L-XXX Minimal Subscriber. Aguardando SIM card...\n");
+
+    
+    while(!simReady) osDelay(500);
+
+    printf("SIM card pronto. Configurando APN...\n");
+    
+    PsAPNSetting apnSetting;
+    apnSetting.cid = 0;
+    apnSetting.apnLength = strlen("iot.datatem.com.br");
+    strcpy((char *)apnSetting.apnStr, "iot.datatem.com.br");
+    apnSetting.pdnType = CMI_PS_PDN_TYPE_IP_V4V6;
+    appSetAPNSettingSync(&apnSetting, &apnSetting.cid);
+
+    printf("Aguardando conexao com a rede celular...\n");
+
+    if (xQueueReceive(psEventQueueHandle, &queueItem, portMAX_DELAY)) {
+        if (queueItem->messageId == QMSG_ID_NW_IPV4_READY)
+         {
+            printf("Rede Celular Conectada! Iniciando aplicacao MQTT...\n\n");
+
+            appGetImsiNumSync((CHAR *)gImsi);
+                    HT_STRING(UNILOG_MQTT, mqttAppTask2, P_SIG, "IMSI = %s", gImsi);
+                
+                    appGetNetInfoSync(gCellID, &gNetworkInfo);
+                    if ( NM_NET_TYPE_IPV4 == gNetworkInfo.body.netInfoRet.netifInfo.ipType)
+                        HT_TRACE(UNILOG_MQTT, mqttAppTask3, P_INFO, 4,"IP:\"%u.%u.%u.%u\"", ((UINT8 *)&gNetworkInfo.body.netInfoRet.netifInfo.ipv4Info.ipv4Addr.addr)[0],
+                                                                      ((UINT8 *)&gNetworkInfo.body.netInfoRet.netifInfo.ipv4Info.ipv4Addr.addr)[1],
+                                                                      ((UINT8 *)&gNetworkInfo.body.netInfoRet.netifInfo.ipv4Info.ipv4Addr.addr)[2],
+                                                                      ((UINT8 *)&gNetworkInfo.body.netInfoRet.netifInfo.ipv4Info.ipv4Addr.addr)[3]);
+                    ret = appGetLocationInfoSync(&tac, &cellID);
+                    HT_TRACE(UNILOG_MQTT, mqttAppTask4, P_INFO, 3, "tac=%d, cellID=%d ret=%d", tac, cellID, ret);
+                    //edrxModeValue = CMI_MM_ENABLE_EDRX_AND_ENABLE_IND;
+                    actType = CMI_MM_EDRX_NB_IOT;
+                    //reqEdrxValueMs = 20480;
+                    // appSetEDRXSettingSync(edrxModeValue, actType, reqEdrxValueMs);
+                    ret = appGetEDRXSettingSync(&actType, &nwEdrxValueMs, &nwPtwMs);
+                    HT_TRACE(UNILOG_MQTT, mqttAppTask5, P_INFO, 4, "actType=%d, nwEdrxValueMs=%d nwPtwMs=%d ret=%d", actType, nwEdrxValueMs, nwPtwMs, ret);
+
+                    psmMode = 1;
+                    tauTime = 4000;
+                    activeTime = 30;
+
+                    {
+                        appGetPSMSettingSync(&psmMode, &tauTime, &activeTime);
+                        HT_TRACE(UNILOG_MQTT, mqttAppTask6, P_INFO, 3, "Get PSM info mode=%d, TAU=%d, ActiveTime=%d", psmMode, tauTime, activeTime);
+                    }
+
+            
+            //Chama a lógica principal do arquivo HT_Fsm.c 
+            HT_Fsm(); 
+        }
+        free(queueItem);
+    }
+    osDelay(pdMS_TO_TICKS(100));
+}
+````
+
+#### Fluxo de Execução
+
+A operação da task é dividida em três estágios lógicos:
+
+##### 1. Preparação e Conexão à Rede
+
+Neste primeiro estágio, a task prepara o ambiente e aguarda as condições necessárias para a conexão.
+
+* **Inicialização de RTOS e Hardware**: A task começa criando uma **fila** (`xQueueCreate`) para comunicação assíncrona de eventos e registrando uma **função de callback** (`registerPSEventCallback`) que será acionada por eventos do modem. Em seguida, inicializa a interface serial (`HAL_USART_InitPrint`) para logging.
+* **Espera pelo SIM Card**: A execução é pausada com `osDelay` em um loop `while(!simReady)`, aguardando que o callback sinalize que o SIM card foi detectado e está pronto para uso.
+* **Configuração da APN**: A task define o Ponto de Acesso à Rede (APN) da operadora (`iot.datatem.com.br`) através da estrutura `PsAPNSetting` e da função `appSetAPNSettingSync`.
+* **Espera pela Conexão**: A task entra em estado de bloqueio eficiente com `xQueueReceive`, aguardando uma mensagem na fila. Esta mensagem, `QMSG_ID_NW_IPV4_READY`, é enviada pelo callback quando o modem estabelece com sucesso uma conexão de dados e obtém um endereço IP.
+
+##### 2. Coleta de Informações de Diagnóstico
+
+Após receber a confirmação de que a rede está ativa, a task executa uma série de chamadas síncronas para consultar o modem e registrar um panorama completo do status da conexão.
+
+##### 3. Transição para a Lógica Principal
+
+Com a rede conectada e todas as informações de diagnóstico registradas, a task finaliza sua responsabilidade de inicialização e chama
+a função **`HT_Fsm()`**
+
