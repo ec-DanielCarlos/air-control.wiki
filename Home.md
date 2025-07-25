@@ -314,8 +314,99 @@ Após receber a confirmação de que a rede está ativa, a task executa uma sér
 ##### 3. Transição para a Lógica Principal
 
 Com a rede conectada e todas as informações de diagnóstico registradas, a task finaliza sua responsabilidade de inicialização e chama
-a função **`HT_Fsm()`**
+a função **`HT_Fsm()`**<br><br>
 
 
 >### FILE: `Fsm.c`:<br>
+
+#### **Função de Inicialização do Sistema: `HT_Fsm`**
+
+#### Objetivo
+
+* A função `HT_Fsm` é responsável pela inicialização e orquestração de todos os serviços e tarefas do firmware. Ela executa uma sequência de configuração que estabelece a comunicação via MQTT e prepara o ambiente para a operação concorrente das tarefas do sistema operacional de tempo real (RTOS).<br><br>
+
+
+#### 1\. Criação das Filas de Mensagens
+
+A primeira ação é a alocação de recursos para comunicação entre as tarefas.
+
+```c
+// Cria as "Caixas de Entrada" (Filas) para cada tarefa especialista
+estadoQueueHandle = osMessageQueueNew(5, sizeof(char[64]), NULL);      // Fila para 5 mensagens de estado
+temperaturaQueueHandle = osMessageQueueNew(5, sizeof(char[64]), NULL); // Fila para 5 mensagens de temperatura
+```
+
+Duas filas de mensagens são criadas usando a chamada `osMessageQueueNew`. Cada fila funciona como um buffer seguro (uma "caixa de entrada") para até 5 mensagens de 64 bytes. Este mecanismo permite que as tarefas comuniquem-se de forma assíncrona e segura, desacoplando o produtor da informação do consumidor.
+
+#### 2\. Conexão com o Broker MQTT
+
+Em seguida, o sistema tenta estabelecer a conexão com a rede MQTT.
+
+```c
+// 1. Conecta ao Broker MQTT
+if (HT_MQTT_Connect(...) != 0) {
+    printf("ERRO FATAL: Nao foi possivel conectar ao Broker MQTT.\n");
+    while(1) osDelay(5000);
+}
+printf("Conectado ao Broker MQTT com sucesso!\n");
+```
+
+A função `HT_MQTT_Connect` é chamada uma única vez. Diferente de uma abordagem com laços de repetição, esta implementação adota uma estratégia de "falha rápida". Se a conexão não for estabelecida (`!= 0`), o sistema informa um erro fatal e entra em um laço infinito (`while(1)`), efetivamente **interrompendo o processo de inicialização**. O sistema ficará parado neste ponto e não prosseguirá.
+
+#### 3\. Inscrição nos Tópicos MQTT
+
+Com a conexão bem-sucedida, o firmware se inscreve nos tópicos de interesse.
+
+```c
+// 2. Inscreve-se nos DOIS tópicos, usando a mesma função "Recepcionista"
+printf("Inscrevendo-se nos topicos...\n");
+MQTTSubscribe(&mqttClient, SUBSCRIBE_TOPIC_ESTADO, QOS0, OnMessageReceived_Dispatcher);
+MQTTSubscribe(&mqttClient, SUBSCRIBE_TOPIC_TEMPERATURA, QOS0, OnMessageReceived_Dispatcher);
+printf("Inscricoes realizadas.\n\n");
+```
+
+A inscrição é realizada para o tópico de temperatura e estado, utilizando a função `OnMessageReceived_Dispatcher` como callback. Esta função atuará como um "recepcionista", recebendo as mensagens dos tópicos e, presumivelmente, encaminhando-as para a `temperaturaQueueHandle` ou `estadoQueueHandle` para serem processadas pela tarefa especialista.
+
+#### 4\. Início das Tarefas do RTOS
+
+A etapa final da configuração é a criação das tarefas que executarão a lógica principal do sistema.
+
+```c
+// 3. Inicia todas as tarefas necessárias
+    // Tarefa Telefonista (Yield)
+    memset(&task_attr, 0, sizeof(task_attr));
+    task_attr.name = "YieldTask";
+    task_attr.stack_size = 2048;
+    task_attr.priority = osPriorityNormal;
+    osThreadNew(YieldTask, NULL, &task_attr);
+
+    // Tarefa Especialista de Estado
+    memset(&task_attr, 0, sizeof(task_attr));
+    task_attr.name = "EstadoTask";
+    task_attr.stack_size = 2048;
+    task_attr.priority = osPriorityNormal;
+    osThreadNew(EstadoTask, NULL, &task_attr);
+
+    Tarefa Especialista de Temperatura
+    memset(&task_attr, 0, sizeof(task_attr));
+    task_attr.name = "TemperaturaTask";
+    task_attr.stack_size = 1024 * 5;
+    task_attr.priority = osPriorityNormal;
+    osThreadNew(TemperaturaTask, NULL, &task_attr);
+```
+
+
+#### Comportamento Final da Tarefa
+
+Após iniciar todos os componentes, a tarefa `HT_Fsm` cede o controle do processador e entra em um estado de espera indefinido.
+
+```c
+printf("Sistema pronto. Todas as tarefas estao rodando em paralelo.\n");
+while (1)
+{
+    osDelay(pdMS_TO_TICKS(10000000000000));
+}
+```
+
+A chamada `osDelay` com um valor extremamente alto tem o efeito prático de suspender a tarefa `HT_Fsm` permanentemente. Ela já cumpriu seu propósito de configurar o sistema, e agora permanece ociosa para permitir que o escalonador do RTOS dedique todos os recursos de CPU às tarefas especialistas ativas.
 
