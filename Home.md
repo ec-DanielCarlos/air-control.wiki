@@ -212,5 +212,5 @@ void main_entry(void) {
 4.  **Loop Infinito**: A linha `while(1);` é um loop infinito que garante que a função `main_entry` nunca retorne. Em sistemas embarcados, a função principal não deve terminar, pois isso poderia levar a um comportamento indefinido do sistema. O controle efetivo da CPU já foi transferido para o escalonador do RTOS.  
 
 <br>
-### Lógica da primeira task
+### Lógica da primeira task<br>
 * Após da inicialização do appInit, que aciona a primeira task, 
