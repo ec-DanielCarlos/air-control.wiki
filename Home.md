@@ -408,5 +408,86 @@ while (1)
 }
 ```
 
-A chamada `osDelay` com um valor extremamente alto tem o efeito prático de suspender a tarefa `HT_Fsm` permanentemente. Ela já cumpriu seu propósito de configurar o sistema, e agora permanece ociosa para permitir que o escalonador do RTOS dedique todos os recursos de CPU às tarefas especialistas ativas.
+A chamada `osDelay` com um valor extremamente alto tem o efeito prático de suspender a tarefa `HT_Fsm` permanentemente. Ela já cumpriu seu propósito de configurar o sistema, e agora permanece ociosa para permitir que o escalonador do RTOS dedique todos os recursos de CPU às tarefas especialistas ativas.<br><br>
+
+>###**FILE: HT_PWM.c:**<br><br>
+
+#### Módulo de Controle PWM
+
+Este conjunto de funções gerencia a geração de um sinal PWM (Pulse Width Modulation), essencial para a modulação de um sinal infravermelho (IR), simulando o comportamento de um controle remoto.<br>
+
+#### `Timer_ISR()`
+
+Esta é a Rotina de Serviço de Interrupção (ISR) do timer. Ela é acionada periodicamente pelo hardware, define a flag global `update` como `1` para sinalizar que um evento de tempo ocorreu, e então limpa a flag de interrupção para permitir que futuras interrupções aconteçam.
+
+```c
+void Timer_ISR()
+{
+    if (TIMER_GetInterruptFlags(TIMER_INSTANCE) & TIMER_Match0InterruptFlag)
+    {
+        update = 1;
+        TIMER_ClearInterruptFlags(TIMER_INSTANCE, TIMER_Match0InterruptFlag);
+    }
+}
+```
+
+#### `pwm_config()`
+
+Esta função realiza a configuração inicial e completa do hardware para a geração do sinal PWM. Suas responsabilidades incluem configurar o pino de saída, definir o clock do módulo e estabelecer os parâmetros do sinal, como a frequência (38kHz) e o duty cycle.
+
+```c
+void pwm_config(void)
+{
+    // unsigned int dutyCycle = PWM_INIT_DUTY_CYCLE_PERCENT;
+
+    printf("TIMER Example Start\r\n");
+
+    // PWM out pin config
+    pad_config_t config;
+
+    PAD_GetDefaultConfig(&config);
+    config.mux = PWM_OUT_ALT_SEL;
+    PAD_SetPinConfig(PWM_OUT_PIN, &config);
+
+    // Config PWM clock, source from 26MHz and divide by 1
+    CLOCK_SetClockSrc(PWM_CLOCK_ID, PWM_CLOCK_SOURCE);
+    CLOCK_SetClockDiv(PWM_CLOCK_ID, 1);
+
+    TIMER_DriverInit();
+
+    timer_pwm_config_t pwmConfig;
+    pwmConfig.pwmFreq_HZ = 38000;
+    pwmConfig.srcClock_HZ = GPR_GetClockFreq(PWM_CLOCK_ID);  // 26MHz
+    pwmConfig.dutyCyclePercent = PWM_INIT_DUTY_CYCLE_PERCENT;
+
+    TIMER_SetupPwm(PWM_INSTANCE, &pwmConfig);
+}
+```
+
+
+#### `start_pwm()` e `stop_pwm()`
+
+Estas são as funções de controle utilizadas para modular o sinal, criando as sequências de pulsos (marcas e espaços) que formam os códigos IR.
+
+  * **`start_pwm(time)`:** Ativa a geração do sinal PWM configurado e, opcionalmente, o mantém ativo por um período `time` em microssegundos.
+
+    ```c
+    void start_pwm(uint16_t time)
+    {
+        TIMER_Start(PWM_INSTANCE);
+        //HT_GPIO_WritePin(LED_GPIO_PIN, LED_INSTANCE, LED_ON);  
+        if(time > 0) custom_delay_usec(time);
+    }
+    ```
+
+  * **`stop_pwm(time)`:** Desativa o sinal PWM e, opcionalmente, o mantém desligado por um período `time` em microssegundos.
+
+    ```c
+    void stop_pwm(uint16_t time)
+    {
+        TIMER_Stop(PWM_INSTANCE);
+        //HT_GPIO_WritePin(LED_GPIO_PIN, LED_INSTANCE, LED_OFF);  
+        if(time > 0) custom_delay_usec(time);
+    }
+    ```
 
