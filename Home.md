@@ -4,13 +4,13 @@
 
 # Relatório do projeto
 
-### PARTE 1 - Captura de sinal
+## PARTE 1 - Captura de sinal
 
-<img src="https://github.com/user-attachments/assets/d9f52516-ae66-4272-9b49-30f0989831b0" alt="im1" width="300">
+<img src="https://github.com/user-attachments/assets/d9f52516-ae66-4272-9b49-30f0989831b0" alt="im1" width="300"><br>
 
-A primeira etapa para a transmissão de um sinal infravermelho (IR) consiste em decodificar o sinal original. Para realizar essa captura, foi montado um circuito com um microcontrolador ESP32 conectado a um receptor IR.
+* A primeira etapa para a transmissão de um sinal infravermelho (IR) consiste em decodificar o sinal original. Para realizar essa captura, foi montado um circuito com um microcontrolador ESP32 conectado a um receptor IR.
 
-O firmware, desenvolvido no ambiente Arduino, utilizou as seguintes bibliotecas:<br>
+* O firmware, desenvolvido no ambiente Arduino, utilizou as seguintes bibliotecas:<br>
 `Arduino.h`: Biblioteca padrão do framework Arduino.<br>
 `IRremote.hpp`: Biblioteca especializada na decodificação e envio de sinais infravermelhos.
 
@@ -156,23 +156,43 @@ Código como array C (uint16_t em micros): uint16_t rawData[197] = {6080,7420, 4
 
 ***
 
-### PARTE 2 - Teste de sinal
+## PARTE 2 - Teste de sinal
 
 * A fase subsequente consistiu na validação do sinal de transmissão. Para isso, o circuito com o ESP32 foi modificado para incluir um emissor IR. Um osciloscópio foi empregado para analisar o sinal de saída e garantir sua integridade.<br>
 
-<img src="https://github.com/user-attachments/assets/1a7eb94c-db18-47ce-afd7-797c07a52612" alt="im1" width="700">
-<br>
+<img src="https://github.com/user-attachments/assets/1a7eb94c-db18-47ce-afd7-797c07a52612" alt="im1" width="700"><br><br>
+
 
 * Uma vez validada a forma de onda do sinal em osciloscópio, foi necessário verificar sua eficácia em um cenário prático. Dessa forma, o conjunto ESP32 e emissor IR foi direcionado ao ar condicionado para testar o acionamento real do aparelho por meio dos sinais transmitidos.
 
-<img src="https://github.com/user-attachments/assets/e6a48ee2-8c3a-4a63-bf07-755a7f24d11d" alt="im1" width="700">
-<br>
+<img src="https://github.com/user-attachments/assets/e6a48ee2-8c3a-4a63-bf07-755a7f24d11d" alt="im1" width="700"><br><br>
+
 
 * Com isso, o teste de sinal, foi concluído.
 
 ***
 
-### PARTE 3 - Desenvolvimento do código na placa HTNB32L
-* MQTT:   
+## PARTE 3 - Desenvolvimento do código na placa HTNB32L
+**FILE: `main.c`:** <br>
+* A função `main_entry` serve como o ponto de entrada principal da aplicação embarcada. Sua responsabilidade é realizar a inicialização sequencial do hardware e do sistema operacional de tempo real (RTOS), transferindo o controle para o escalonador de tarefas ao final do processo.
 
-  Conexão MQTT
+<img src="https://github.com/user-attachments/assets/8f3f6c93-05f5-4cf5-ae9b-034baba48568" alt="im1" width="700"><br><br>
+
+
+### Sequência de Execução
+````
+1.  **Inicialização de Hardware**: A execução começa com chamadas para inicializar os periféricos de hardware.
+    * `BSP_CommonInit()`: Inicializa as bibliotecas de suporte da placa (Board Support Package), configurando clocks e outros recursos essenciais do microcontrolador.
+    * `pwm_config()`: Configura os periféricos de PWM (Pulse Width Modulation) para uso posterior pela aplicação.
+
+2.  **Inicialização do Sistema Operacional**: Uma vez que o hardware base está configurado, a função prepara o ambiente do RTOS.
+    * `osKernelInitialize()`: Inicializa o kernel do sistema operacional (FreeRTOS), mas ainda não inicia a execução das tarefas.
+    * `registerAppEntry(appInit, NULL)`: Registra a função `appInit` como a rotina principal de inicialização da aplicação. `appInit` é responsável por criar as tarefas específicas do programa.
+
+3.  **Início do Escalonador**: Com tudo preparado, o controle é entregue ao RTOS.
+    * `osKernelStart()`: Inicia o escalonador de tarefas do RTOS. A partir deste ponto, o sistema operacional assume o controle do processador e começa a gerenciar a execução das tarefas criadas em `appInit`. A execução do código deixa de ser sequencial e passa a ser gerenciada pelas prioridades das tarefas.
+
+4.  **Loop Infinito**: A linha `while(1);` é um loop infinito que garante que a função `main_entry` nunca retorne. Em sistemas embarcados, a função principal não deve terminar, pois isso poderia levar a um comportamento indefinido do sistema. O controle efetivo da CPU já foi transferido para o escalonador do RTOS.  
+````
+<br>
+* Após da inicialização do appInit, que aciona a primeira task, 
