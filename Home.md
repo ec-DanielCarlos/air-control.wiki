@@ -491,5 +491,12 @@ Estas são as funções de controle utilizadas para modular o sinal, criando as 
     }
     ```
 
-## Hardware<br>
-* Os principais componentes de hardware são a plava htnb32l e o emissor IR.
+### Hardware<br>
+
+* O hardware do projeto é composto por 3 elementos centrais: a placa HTNB32L, que atua como a unidade de controle e processamento, e o emissor IR, que serve como o atuador para a transmissão do sinal, e uma fonte de alimentação.
+
+<img src="https://github.com/user-attachments/assets/a789da48-3ad9-4445-a13c-61f585a26a58" alt="im1" width="500"> <img src="https://github.com/user-attachments/assets/4bc88a0e-540d-4acb-aedc-43e52d54bbce" alt="im1" width="500"><br>
+
+* A prototipagem final do circuito foi executada em uma placa perfurada, com os componentes permanentemente afixados por solda para assegurar a integridade elétrica e mecânica do conjunto.
+
+<img src="https://github.com/user-attachments/assets/c61b5a0e-e8bc-4afd-8741-af0dad1a9fbf" alt="im1" width="500"><br>
